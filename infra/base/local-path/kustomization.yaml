@@ -1,0 +1,43 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# local-path-provisioner v0.0.37, upstream deploy/local-path-storage.yaml vendored unmodified
+# (sha256 9781b39c24f3f651bd6d6e41b561e04e4904bbdb6d4f8c7a6009df3a702dcd65), so an upgrade is a plain diff.
+# Same version prd runs. Every change from upstream is a patch below.
+#
+# What this class is: a directory on the node's own disk. A volume is pinned to the node that created it.
+# Survives pod restarts and node reboots, NOT node loss. Right for workloads that replicate themselves
+# (Kafka, Redis replicas) and for a dev database that can be rebuilt. Not HA storage.
+resources:
+  - local-path-storage.yaml
+images:
+  - name: docker.io/rancher/local-path-provisioner
+    newTag: v0.0.37
+    digest: sha256:e757967a5ec338f6a9b371c5a9688bedaa8c3578ea3dd4db329ea0084be0a86f
+patches:
+  # Upstream runs the create/delete helper pod from an untagged busybox inside a ConfigMap string,
+  # which the images transformer cannot reach. Pin it here.
+  - target:
+      kind: ConfigMap
+      name: local-path-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: local-path-config
+        namespace: local-path-storage
+      data:
+        helperPod.yaml: |-
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: helper-pod
+          spec:
+            priorityClassName: system-node-critical
+            tolerations:
+              - key: node.kubernetes.io/disk-pressure
+                operator: Exists
+                effect: NoSchedule
+            containers:
+            - name: helper-pod
+              image: docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+              imagePullPolicy: IfNotPresent
