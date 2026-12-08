@@ -24,7 +24,7 @@ tests/            red-run harnesses: each proves a gate can FAIL before it is tr
 | An unsigned image is rejected at admission; a signed one is admitted and rewritten to its digest | `tests/admission_redgreen.sh` |
 | Drift is repaired: `kubectl scale` reverted in 3 s, a deleted Service recreated in 4 s, an object removed from git pruned in one interval | `tests/drift_redgreen.sh`, measured on dev 2026-10-08 |
 | Prune is inventory-based, not label-based: an object carrying Flux's labels that Flux never applied is left alone | same test, negative control |
-| dev has exactly one default StorageClass (local-path); a PVC that names no class binds, data survives pod deletion, and a pod pinned to another node is refused (node-local storage, not HA) | `tests/storage_redgreen.sh` |
+| dev and stg each have exactly one default StorageClass (local-path); a PVC that names no class binds, data survives pod deletion, and a pod pinned to another node is refused (node-local storage, not HA) | `tests/storage_redgreen.sh` |
 
 ## Two things the tests found that the design did not predict
 
