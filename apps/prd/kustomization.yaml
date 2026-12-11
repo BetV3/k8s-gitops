@@ -2,6 +2,12 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../base/hello-signed
+  - ../base/drawio-mcp
 images:
   - name: ghcr.io/betv3/hello-signed
     digest: sha256:29115da7706d9c09243bb25a221d9ddeaaeb50b8285b25e0ee4972197fbc1ae5
+  # jgraph/drawio-mcp 1.12.0, multi-arch index. Provenance: SLSA v1 attestation in the index ->
+  # github.com/jgraph/drawio-mcp/actions/runs/47346664805, revision 1810c2de. Not cosign-signed, so it runs
+  # outside the Kyverno-covered namespaces.
+  - name: docker.io/jgraph/drawio-mcp
+    digest: sha256:eb69d454d079649b2f777a6ed23631e51d8f6c1fc582838bf7886b52359a4aae

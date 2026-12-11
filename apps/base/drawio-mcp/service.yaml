@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: drawio-mcp
+  namespace: drawio-mcp
+spec:
+  selector:
+    app: drawio-mcp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: drawio-mcp
+  namespace: drawio-mcp
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: drawio-mcp.home.eramirez.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: drawio-mcp
+                port:
+                  name: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: drawio-mcp
+  namespace: drawio-mcp
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: drawio-mcp

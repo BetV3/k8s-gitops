@@ -1,0 +1,100 @@
+# Official draw.io MCP App Server (github.com/jgraph/drawio-mcp, mcp-app-server). Stateless: no volume, no state
+# between requests. The bearer token comes from Secret drawio-mcp-token, which is NOT in git (this repo is public):
+# it is created out of band (ops decision D-081) until Vault + ESO can deliver it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: drawio-mcp
+  namespace: drawio-mcp
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: drawio-mcp
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: drawio-mcp
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: drawio-mcp
+      containers:
+        - name: drawio-mcp
+          image: docker.io/jgraph/drawio-mcp:1.12.0 # pinned by digest in the env overlay
+          ports:
+            - name: http
+              containerPort: 3001
+          env:
+            - name: AUTH_TOKEN_FILE
+              value: /run/secrets/drawio-mcp/token
+            - name: ALLOWED_HOSTS
+              value: drawio-mcp.home.eramirez.dev
+            # search_shapes would otherwise ask icons.diagrams.net when the built-in index has no strong match;
+            # the pod has no egress (NetworkPolicy), so turn it off instead of letting it time out
+            - name: DRAWIO_ICON_SERVICE_URL
+              value: "off"
+          volumeMounts:
+            - name: token
+              mountPath: /run/secrets/drawio-mcp
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+              httpHeaders:
+                - name: Host # ALLOWED_HOSTS answers 403 to any other Host, /health included
+                  value: drawio-mcp.home.eramirez.dev
+            periodSeconds: 2
+            failureThreshold: 30 # ~8 s measured cold start with no network (libavoid CDN check times out)
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: drawio-mcp.home.eramirez.dev
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: drawio-mcp.home.eramirez.dev
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "1", memory: 384Mi} # 55 MiB idle, 124 MiB peak on 150-node diagrams (measured)
+      volumes:
+        - name: token
+          secret:
+            secretName: drawio-mcp-token
+            defaultMode: 0440
