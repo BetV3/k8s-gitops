@@ -10,5 +10,7 @@ spec:
     name: flux-system
   path: ./infra/dev
   prune: true
+  # Handoff to Argo CD (BetV3/platform-infra): deleting this Kustomization must not delete its objects.
+  deletionPolicy: Orphan
   wait: true
   timeout: 3m
