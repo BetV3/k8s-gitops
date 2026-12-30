@@ -4,3 +4,14 @@ kind: Kustomization
 resources:
   - ../base/monitoring
   - ../base/kyverno
+patches:
+  # Handoff to Argo CD (BetV3/platform-infra): Flux must not delete these when they leave this layer.
+  - target:
+      name: kube-state-metrics|monitoring
+    patch: |-
+      apiVersion: v1
+      kind: any
+      metadata:
+        name: any
+        annotations:
+          kustomize.toolkit.fluxcd.io/prune: disabled
