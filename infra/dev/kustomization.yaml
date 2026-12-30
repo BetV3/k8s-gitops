@@ -1,29 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# local-path moved to Argo CD: BetV3/platform-infra, infra/local-path
 resources:
   - ../base/monitoring
   - ../base/kyverno
-  - ../base/local-path
-patches:
-  # dev has no other StorageClass, so local-path is the default: a PVC that omits
-  # storageClassName must still bind. Exactly one default per cluster.
-  - target:
-      kind: StorageClass
-      name: local-path
-    patch: |-
-      apiVersion: storage.k8s.io/v1
-      kind: StorageClass
-      metadata:
-        name: local-path
-        annotations:
-          storageclass.kubernetes.io/is-default-class: "true"
-  # Handoff to Argo CD (BetV3/platform-infra): Flux must not delete these when they leave this layer.
-  - target:
-      name: local-path.*
-    patch: |-
-      apiVersion: v1
-      kind: any
-      metadata:
-        name: any
-        annotations:
-          kustomize.toolkit.fluxcd.io/prune: disabled
